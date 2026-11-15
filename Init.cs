@@ -11,7 +11,7 @@ namespace FloatingDamageNumbers
     {
         public string name => "FloatingDamageNumbers";
 
-        public Version version => new(1, 0, 7);
+        public Version version => new(1, 0, 8);
 
         public void OnLoad()
         {

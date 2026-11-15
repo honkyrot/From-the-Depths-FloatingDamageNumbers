@@ -1,6 +1,7 @@
 using System;
 using BrilliantSkies.Core.Logger;
 using BrilliantSkies.FromTheDepths.Planets.Map;
+using BrilliantSkies.Ui.Displayer;
 using HarmonyLib;
 using UnityEngine;
 
@@ -13,6 +14,7 @@ namespace FloatingDamageNumbers
 
         public static Canvas? OverlayCanvas { get; private set; }
         public static RectTransform? CanvasRect { get; private set; }
+        private bool _isMapOpen;
 
         public static void EnsureInstance()
         // Ensures that the singleton instance of FloatingDamageNumberRenderer exists.
@@ -43,7 +45,19 @@ namespace FloatingDamageNumbers
 
         public void OverlayVisible(bool visible)
         {
-            OverlayCanvas?.enabled = visible;
+            _isMapOpen = !visible;
+            UpdateOverlayVisibility();
+        }
+
+        private void UpdateOverlayVisibility()
+        {
+            if (OverlayCanvas == null) return;
+
+            bool shouldBeVisible = !_isMapOpen && GuiDisplayBase.displayGUIs;
+            if (OverlayCanvas.enabled != shouldBeVisible)
+            {
+                OverlayCanvas.enabled = shouldBeVisible;
+            }
         }
 
         [HarmonyPatch(typeof(MapCameraControl), "Activate",
@@ -99,6 +113,7 @@ namespace FloatingDamageNumbers
 
         private void LateUpdate()
         {
+            UpdateOverlayVisibility();
             DamageQueueManager.Update(Time.time, Time.deltaTime);
         }
 
