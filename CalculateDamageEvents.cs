@@ -21,9 +21,9 @@ namespace FloatingDamageNumbers
         [HarmonyPrefix]
         private static void Prefix(Block __instance, out float __state)
         {
-            __state = DamageNumberSettings.EnableDamageNumbers && __instance != null
-                ? __instance.CurrentHealth
-                : 0f;
+            // Capture pre-hit health if local numbers are enabled or we are hosting MP for clients.
+            bool shouldTrack = (DamageNumberSettings.EnableDamageNumbers || BrilliantSkies.Core.Net.IsServer) && __instance != null;
+            __state = shouldTrack ? __instance!.CurrentHealth : 0f;
         }
 
         [HarmonyPostfix]
@@ -35,7 +35,7 @@ namespace FloatingDamageNumbers
                 // Clients receive authoritative damage via MultiplayerHandler instead.
                 if (BrilliantSkies.Core.Net.IsClient) return;
 
-                if (!DamageNumberSettings.EnableDamageNumbers) return;
+                if (!DamageNumberSettings.EnableDamageNumbers && !BrilliantSkies.Core.Net.IsServer) return;
                 if (__instance == null || DD == null) return;
 
                 float healthBefore = __state;
@@ -48,6 +48,7 @@ namespace FloatingDamageNumbers
                 }
 
                 DamageType damageType = DD.DamageType;
+                MainConstruct? construct = __instance.MainConstruct as MainConstruct;
                 Vector3 hitPosition = Vector3.zero;
 
                 if (DamageNumberSettings.EnableDetailedSettings)
@@ -61,10 +62,8 @@ namespace FloatingDamageNumbers
                 }
                 else
                 {
-                    hitPosition = __instance.MainConstruct.CentreOfMass;
+                    hitPosition = construct != null ? construct.CentreOfMass : __instance.GameWorldPosition;
                 }
-
-                MainConstruct? construct = __instance.MainConstruct as MainConstruct;
 
                 DamageQueueManager.RecordDamage(construct, damageType, damageDealt, hitPosition);
             }

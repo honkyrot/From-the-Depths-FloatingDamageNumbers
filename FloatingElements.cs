@@ -232,7 +232,14 @@ namespace FloatingDamageNumbers
             transform.position = worldHitPosition + DamageNumberSettings.BaseSpawnOffset;
             gameObject.SetActive(true);
 
-            UpdateTextDisplay(true);
+            if (DamageNumberSettings.UseDPSMode)
+            {
+                UpdateTextDisplayasDPS(true);
+            }
+            else
+            {
+                UpdateTextDisplay(true);
+            }
             
             if (_mainText != null && _cachedFontAsset != null && _cachedFontAsset.material != null)
             {
@@ -389,9 +396,16 @@ namespace FloatingDamageNumbers
             if (!IsLargeHit)
             {
                 IsLargeHit = true;
-                float extra = DamageNumberSettings.NumberLifetime * (DamageNumberSettings.UseDPSMode ? DamageNumberSettings.LargeHitLifetimeMultiplier : 1f);
+                float extra = DamageNumberSettings.NumberLifetime * (!DamageNumberSettings.UseDPSMode ? DamageNumberSettings.LargeHitLifetimeMultiplier : 1f);
                 Lifetime = Mathf.Max(Lifetime, (Time.time - CreationTime) + extra);
-                UpdateTextDisplay(true);
+                if (DamageNumberSettings.UseDPSMode)
+                {
+                    UpdateTextDisplayasDPS(true);
+                }
+                else
+                {
+                    UpdateTextDisplay(true);
+                }
             }
             _popTimer = DamageNumberSettings.PopBounceDuration;
         }
@@ -485,7 +499,11 @@ namespace FloatingDamageNumbers
 
             if (DamageNumberSettings.ShowDamageTypeTag)
             {
-                if (Type == DamageType.None)
+                if (Type == DamageNumberSettings.HealingDamageType)
+                {
+                    damageText = $"[HEAL] {damageText}";
+                }
+                else if (Type == DamageType.None)
                 {
                     damageText = $"[OTHER] {damageText}";
                 }
@@ -584,7 +602,6 @@ namespace FloatingDamageNumbers
             if (DamageNumberSettings.ShowAssociatedIcon)
             {
                 EnsureSpriteRenderer();
-            EnsureDividerLine();
                 if (_damageIconImage != null)
                 {
                     Sprite? icon = DamageIconCache.GetIcon(Type);

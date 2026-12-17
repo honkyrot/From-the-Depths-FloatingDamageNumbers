@@ -62,7 +62,7 @@ namespace FloatingDamageNumbers
         /// </summary>
         public static void RecordDamage(MainConstruct? construct, DamageType damageType, float damageAmount, Vector3 worldPosition)
         {
-            if (!DamageNumberSettings.EnableDamageNumbers)
+            if (!DamageNumberSettings.EnableDamageNumbers && !BrilliantSkies.Core.Net.IsServer)
             {
                 return;
             }
@@ -90,7 +90,8 @@ namespace FloatingDamageNumbers
         /// </summary>
         public static void Update(float currentTime, float deltaTime)
         {
-            if (!DamageNumberSettings.EnableDamageNumbers)
+            bool allowServerBroadcast = BrilliantSkies.Core.Net.IsServer;
+            if (!DamageNumberSettings.EnableDamageNumbers && !allowServerBroadcast)
             {
                 Clear();
                 return;
@@ -111,7 +112,7 @@ namespace FloatingDamageNumbers
             }
 
             // If hosting a multiplayer session, enqueue coalesced damage for tickrate broadcast
-            if (BrilliantSkies.Core.Net.IsServer)
+            if (allowServerBroadcast)
             {
                 for (int i = 0; i < _drainedBuckets.Count; i++)
                 {
@@ -120,6 +121,13 @@ namespace FloatingDamageNumbers
                 }
 
                 MultiplayerHandler.Tick(currentTime);
+            }
+
+            // Skip local visual spawning if the host disabled floating numbers on their own screen
+            if (!DamageNumberSettings.EnableDamageNumbers)
+            {
+                ClearVisuals();
+                return;
             }
 
             // Process each coalesced damage bucket
@@ -263,11 +271,19 @@ namespace FloatingDamageNumbers
                 _shipQueues[constructId] = queue;
             }
 
+            bool isHealing = bucket.Type == DamageNumberSettings.HealingDamageType;
+            if (isHealing && !DamageNumberSettings.ShowHealingNumbers)
+            {
+                return;
+            }
+
             // if false, all damage types will merge into a single number per ship, excludes healing
-            if (!DamageNumberSettings.AggregateOnlySameDamageType && bucket.Type != DamageNumberSettings.HealingDamageType)
+            if (!DamageNumberSettings.AggregateOnlySameDamageType && !isHealing)
             {
                 bucket.Type = DamageType.None;
             }
+
+            float healthDelta = isHealing ? -bucket.TotalDamage : bucket.TotalDamage;
 
             bool isExplosive = bucket.Type == DamageType.Explosive;
             bool isFire = bucket.Type == DamageType.Fire;
@@ -321,7 +337,7 @@ namespace FloatingDamageNumbers
                 }
                 if (DamageNumberSettings.ShowConstructHealth && bucket.Construct != null)
                 {
-                    UpdateOrSpawnConstructHealth(bucket.Construct, bucket.TotalDamage, bucket.TotalDamage >= DamageNumberSettings.LargeHitThreshold, currentTime);
+                    UpdateOrSpawnConstructHealth(bucket.Construct, healthDelta, bucket.TotalDamage >= DamageNumberSettings.LargeHitThreshold, currentTime);
                 }
                 return;
             }
@@ -342,7 +358,7 @@ namespace FloatingDamageNumbers
 
             if (DamageNumberSettings.ShowConstructHealth && bucket.Construct != null)
             {
-                UpdateOrSpawnConstructHealth(bucket.Construct, bucket.TotalDamage, isLargeHit, currentTime);
+                UpdateOrSpawnConstructHealth(bucket.Construct, healthDelta, isLargeHit, currentTime);
             }
 
             if (DamageNumberSettings.EnableQueuePerShip && queue.Count > DamageNumberSettings.MaxNumbersPerShip)
@@ -434,13 +450,11 @@ namespace FloatingDamageNumbers
             }
         }
 
-        public static void Clear()
+        /// <summary>
+        /// Deactivates all active floating visual elements and clears per-ship queues and health caches.
+        /// </summary>
+        private static void ClearVisuals()
         {
-            while (_incomingDamage.TryDequeue(out _))
-            {
-            }
-
-            _pendingBuckets.Clear();
             foreach (var q in _shipQueues.Values)
             {
                 foreach (var item in q)
@@ -456,6 +470,19 @@ namespace FloatingDamageNumbers
             }
             _shipHealthElements.Clear();
             _shipHealthCache.Clear();
+        }
+
+        /// <summary>
+        /// Clears all pending damage queues, active visuals, and cached construct health data.
+        /// </summary>
+        public static void Clear()
+        {
+            while (_incomingDamage.TryDequeue(out _))
+            {
+            }
+
+            _pendingBuckets.Clear();
+            ClearVisuals();
         }
 
         /// <summary>
@@ -606,9 +633,10 @@ namespace FloatingDamageNumbers
                 cache.MaxHealth = scannedMax;
                 cache.LastFullScanTime = currentTime;
             }
-            else if (damageDelta > 0f)
+            else if (damageDelta != 0f)
             {
-                cache.CurrentHealth = Mathf.Max(0f, cache.CurrentHealth - damageDelta);
+                // Positive delta subtracts damage; negative delta adds restored health up to MaxHealth.
+                cache.CurrentHealth = Mathf.Clamp(cache.CurrentHealth - damageDelta, 0f, cache.MaxHealth);
             }
 
             currentHealth = cache.CurrentHealth;

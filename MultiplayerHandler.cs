@@ -27,6 +27,7 @@ namespace FloatingDamageNumbers
         }
 
         private static readonly Dictionary<long, BroadcastBucket> _pendingBroadcastBuckets = [];
+        private static readonly HashSet<INetworkIdentity> _attachedIdentities = [];
         private static float _lastBroadcastTime = 0f;
 
         /// <summary>
@@ -46,15 +47,22 @@ namespace FloatingDamageNumbers
             HostHasMod = false;
             LastHostPacketTime = 0f;
             _pendingBroadcastBuckets.Clear();
+            _attachedIdentities.Clear();
             _lastBroadcastTime = 0f;
         }
 
         /// <summary>
-        /// Attaches a DamageSyncReceiver to the construct's network identity so it can receive RPCs.
+        /// Attaches a DamageSyncReceiver to a MainConstruct's network identity so it can receive RPCs.
         /// </summary>
         public static void AttachReceiver(INetworkIdentity identity)
         {
-            if (identity == null) return;
+            if (identity == null || !identity.IsValid) return;
+
+            // Only attach to MainConstruct identities (subconstructs are not broadcast targets).
+            if (!identity.GetLinkedClass<MainConstruct>(out _)) return;
+
+            // Guard against duplicate attachment if SetNvid runs multiple times on the same identity.
+            if (!_attachedIdentities.Add(identity)) return;
 
             DamageSyncReceiver receiver = new(identity);
             identity.MonitorThis(receiver);
@@ -72,7 +80,7 @@ namespace FloatingDamageNumbers
         public static void QueueDamageForBroadcast(MainConstruct? construct, DamageType type, float damageAmount, Vector3 position)
         {
             if (!Net.IsServer || construct == null) return;
-            if (damageAmount < DamageNumberSettings.MinDamageToDisplay || float.IsNaN(damageAmount) || float.IsInfinity(damageAmount)) return;
+            if (damageAmount <= 0f || float.IsNaN(damageAmount) || float.IsInfinity(damageAmount)) return;
 
             int constructId = construct.UniqueId;
             long key = ((long)constructId << 32) | (long)(uint)type;
@@ -143,6 +151,11 @@ namespace FloatingDamageNumbers
             HostHasMod = true;
             LastHostPacketTime = Time.time;
 
+            if (!DamageNumberSettings.EnableDamageNumbers) return;
+
+            DamageType type = (DamageType)damageType;
+            if (type == DamageNumberSettings.HealingDamageType && !DamageNumberSettings.ShowHealingNumbers) return;
+
             MainConstruct? construct = null;
             if (identity.GetLinkedClass<MainConstruct>(out var mc))
             {
@@ -153,7 +166,7 @@ namespace FloatingDamageNumbers
                 construct = ac as MainConstruct;
             }
 
-            DamageQueueManager.RecordDamage(construct, (DamageType)damageType, damageAmount, position);
+            DamageQueueManager.RecordDamage(construct, type, damageAmount, position);
         }
     }
 

@@ -17,6 +17,7 @@ namespace FloatingDamageNumbers
         {
             GameEvents.StartEvent.RegWithEvent(OnStart);
             GameEvents.ProfileChange.RegWithEvent(OnProfileChanged);
+            GameEvents.SceneChange.RegWithEvent(DamageQueueManager.Clear);
 
             try
             {

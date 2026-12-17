@@ -23,7 +23,7 @@ namespace FloatingDamageNumbers
         public static bool ShowConstructHealth = false; // if true, displays construct health and total health underneath the stack.
         public const DamageType HealingDamageType = (DamageType)16;
         public static ConstructHealthMode HealthCalculationMode = ConstructHealthMode.BlockCount;
-        public static bool ShowConstructHealthPercentage = true; // if true, adds a percentage to the end of the display
+        public static bool ShowConstructHealthPercentage = false; // if true, adds a percentage to the end of the display
 
         #region Shared Settings
 
@@ -193,7 +193,7 @@ namespace FloatingDamageNumbers
         /// <summary>
         /// Minimum damage amount required to display (filters sub-point noise).
         /// </summary>
-        public static float MinDamageToDisplay = 5f;
+        public static float MinDamageToDisplay = 1f;
 
         /// <summary>
         /// Maximum simultaneous numbers allowed per ship.
@@ -203,7 +203,7 @@ namespace FloatingDamageNumbers
         /// <summary>
         /// Hard cap on total 3D TextMesh objects in the world pool.
         /// </summary>
-        public static int MaxWorldPoolSize = 36; // i also do not recommend increasing this.
+        public static int MaxWorldPoolSize = 64; // i also do not recommend increasing this.
 
         #region Aggregation Settings
 

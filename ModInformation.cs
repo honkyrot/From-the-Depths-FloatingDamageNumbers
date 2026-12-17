@@ -68,6 +68,27 @@ internal static class ModInformation
         }
     }
 
+    /// <summary>
+    /// Parses a version string safely, stripping any pre-release suffix (e.g. "-alpha") before parsing.
+    /// </summary>
+    private static bool TryParseVersion(string? raw, out SystemVersion? version)
+    {
+        version = null;
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return false;
+        }
+
+        string trimmed = raw.Trim();
+        int dashIndex = trimmed.IndexOf('-');
+        if (dashIndex >= 0)
+        {
+            trimmed = trimmed.Substring(0, dashIndex);
+        }
+
+        return SystemVersion.TryParse(trimmed, out version);
+    }
+
     public static void VersionConfirmation()
     {
         GameEvents.Twice_Second.RegWithEvent(SteamUGCRequest);
@@ -75,18 +96,18 @@ internal static class ModInformation
         if (File.Exists(path))
         {
             JObject jObject = JObject.Parse(File.ReadAllText(path));
-            JToken jToken = jObject["version"];
-            JToken jToken2 = jObject["workshop_id"];
-            if (jToken != null)
+            JToken? jToken = jObject["version"];
+            JToken? jToken2 = jObject["workshop_id"];
+            if (jToken != null && TryParseVersion(jToken.ToString(), out SystemVersion? parsedVersion) && parsedVersion != null)
             {
-                _modVersion = SystemVersion.Parse(jToken.ToString());
+                _modVersion = parsedVersion;
             }
-            if (jToken2 != null)
+            if (jToken2 != null && ulong.TryParse(jToken2.ToString(), out ulong parsedWorkshopId))
             {
-                _workshopID = ulong.Parse(jToken2.ToString());
+                _workshopID = parsedWorkshopId;
             }
         }
-        ModProblemOverwrite($"{MyModName}  v{_modVersion}  Active!", MyModFolderPath, string.Empty, initIsError: false);
+        ModProblemOverwrite($"{MyModName}  v{_modVersion} [ALPHA - FtD 4.4.3.1]  Active!", MyModFolderPath, string.Empty, initIsError: false);
     }
 
     private static void ModProblemOverwrite(string initModName, string initModPath, string initDescription, bool initIsError)
@@ -135,14 +156,13 @@ internal static class ModInformation
             return;
         }
         using StringReader stringReader = new StringReader(rgchDescription);
-        SystemVersion version = null;
-        string text;
+        SystemVersion? version = null;
+        string? text;
         while ((text = stringReader.ReadLine()) != null)
         {
             if (text.StartsWith("Latest version "))
             {
-                version = SystemVersion.Parse(
-                    text.Substring("Latest version ".Length));
+                TryParseVersion(text.Substring("Latest version ".Length), out version);
                 break;
             }
         }

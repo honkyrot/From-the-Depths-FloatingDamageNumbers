@@ -73,9 +73,9 @@ namespace FloatingDamageNumbers
             public float BaseSpawnOffsetY { get; set; } = 10.0f;
 
             // Detailed Mode
-            public float MinDamageToDisplay { get; set; } = 5f;
+            public float MinDamageToDisplay { get; set; } = 1f;
             public int MaxNumbersPerShip { get; set; } = 10;
-            public int MaxWorldPoolSize { get; set; } = 36;
+            public int MaxWorldPoolSize { get; set; } = 64;
             public bool AccumulateSustainedFire { get; set; } = true;
             public float AccumulationWindowSeconds { get; set; } = 1.0f;
             public float MaxAccumulationDistance { get; set; } = 25.0f;
@@ -612,7 +612,7 @@ namespace FloatingDamageNumbers
 
         private void SharedDisplaySection()
         {
-            ScreenSegmentTable table = CreateTableSegment(2, 2);
+            ScreenSegmentTable table = CreateTableSegment(2, 3);
             table.SqueezeTable = false;
             table.SpaceBelow = Spacing;
             table.BackgroundStyleWhereApplicable = ConsoleStyles.Instance.Styles.Segments.OptionalSegmentDarkBackgroundWithHeader.Style;
@@ -651,7 +651,9 @@ namespace FloatingDamageNumbers
                 "Accumulate Sustained Fire",
                 "Merge successive hits into one number if they occur within the accumulation window and distance (default: true). eg 3 hits in 1 second (or simple is on) = 1 number",
                 I => I.AccumulateSustainedFire
-            ), 0, 0);
+            ), 2, 0);
+
+            table.AddInterpretter(StringDisplay.Quick(""), 2, 1);
         }
 
         private void SharedScaleSection()
@@ -816,6 +818,13 @@ namespace FloatingDamageNumbers
                 I => I.FadeOutDuration,
                 "Duration in seconds of the transparency fade-out (default 0.5s)."
             ), 1, 0);
+            table.AddInterpretter(UIHelper.FloatSlider(
+                _focus, 0f, 1000f, 1f, 1f,
+                "Min Damage To Display",
+                I => I.MinDamageToDisplay,
+                "Minimum damage required to spawn a number (filters out machine gun / fragment noise, default 1)."
+            ), 1, 0);
+
             table.AddInterpretter(StringDisplay.Quick(""), 1, 1);
         }
         private void MultiplayerSection()
@@ -854,6 +863,13 @@ namespace FloatingDamageNumbers
                 "Height above the ship Center-of-Mass where floating damage numbers are anchored (default 10m)."
             ), 0, 1);
 
+            table.AddInterpretter(UIHelper.FloatSlider(
+                _focus, 0f, 1000f, 1f, 1f,
+                "Min Damage To Display",
+                I => I.MinDamageToDisplay,
+                "Minimum damage required to spawn a number (filters out machine gun / fragment noise, default 1)."
+            ), 1, 0);
+
             table.AddInterpretter(StringDisplay.Quick(""), 1, 1);
         }
 
@@ -866,10 +882,10 @@ namespace FloatingDamageNumbers
             table.NameWhereApplicable = "Detailed Mode Settings";
 
             table.AddInterpretter(UIHelper.FloatSlider(
-                _focus, 0f, 50f, 1f, 5f,
+                _focus, 0f, 1000f, 1f, 1f,
                 "Min Damage To Display",
                 I => I.MinDamageToDisplay,
-                "Minimum damage required to spawn a number (filters out machine gun / fragment noise, default 5)."
+                "Minimum damage required to spawn a number (filters out machine gun / fragment noise, default 1)."
             ), 0, 0);
 
             table.AddInterpretter(UIHelper.FloatSlider(
@@ -916,7 +932,7 @@ namespace FloatingDamageNumbers
            ), 0, 0);
 
             table.AddInterpretter(UIHelper.IntSlider(
-                _focus, 64, 1024, 2, 64,
+                _focus, 16, 1024, 2, 64,
                 "Maximum Floating Numbers",
                 I => I.MaxWorldPoolSize,
                 "Hard cap on total 3D text objects rendered across the battlefield (default 64)."
