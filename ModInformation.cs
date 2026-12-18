@@ -107,7 +107,7 @@ internal static class ModInformation
                 _workshopID = parsedWorkshopId;
             }
         }
-        ModProblemOverwrite($"{MyModName}  v{_modVersion} [ALPHA - FtD 4.4.3.1]  Active!", MyModFolderPath, string.Empty, initIsError: false);
+        ModProblemOverwrite($"{MyModName}  v{_modVersion}  Active!", MyModFolderPath, string.Empty, initIsError: false);
     }
 
     private static void ModProblemOverwrite(string initModName, string initModPath, string initDescription, bool initIsError)
@@ -137,7 +137,7 @@ internal static class ModInformation
 
             _steamCall.Set(
                 val,
-                (CallResult<SteamUGCRequestUGCDetailsResult_t>.APIDispatchDelegate)null);
+                (CallResult<SteamUGCRequestUGCDetailsResult_t>.APIDispatchDelegate)null!);
         }
         else
         {
