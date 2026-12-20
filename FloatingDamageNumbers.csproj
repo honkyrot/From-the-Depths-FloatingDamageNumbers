@@ -116,7 +116,6 @@
     </PropertyGroup>
     <MakeDir Directories="$(ModDeployFolder)" Condition="'$(ModDeployFolder)' != '' and !Exists('$(ModDeployFolder)')" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModDeployFolder)" Condition="'$(ModDeployFolder)' != ''" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="$(TargetDir)$(TargetName).pdb" DestinationFolder="$(ModDeployFolder)" Condition="'$(ModDeployFolder)' != '' and Exists('$(TargetDir)$(TargetName).pdb')" SkipUnchangedFiles="true" />
     <Copy SourceFiles="$(HarmonyAssemblyPath)" DestinationFolder="$(ModDeployFolder)" Condition="'$(ModDeployFolder)' != '' and Exists('$(HarmonyAssemblyPath)')" SkipUnchangedFiles="true" />
     <Copy SourceFiles="$(MSBuildProjectDirectory)\mod files\plugin.json" DestinationFolder="$(ModDeployFolder)" Condition="'$(ModDeployFolder)' != '' and Exists('$(MSBuildProjectDirectory)\mod files\plugin.json')" SkipUnchangedFiles="true" />
     <Copy SourceFiles="$(MSBuildProjectDirectory)\mod files\header.header" DestinationFolder="$(ModDeployFolder)" Condition="'$(ModDeployFolder)' != '' and Exists('$(MSBuildProjectDirectory)\mod files\header.header')" SkipUnchangedFiles="true" />
